@@ -3,6 +3,7 @@ use core::hash;
 use crate::modules::environment::*;
 
 use macroquad::{
+    color::{DARKGREEN, DARKPURPLE},
     hash,
     math::RectOffset,
     prelude::{
@@ -118,24 +119,35 @@ impl Map {
         let fs = Self::fit_font_size(text, l.inner_w(), (y2 - y1) * 0.7);
         Self::draw_text_centered(text, l.panel_w / 2.0, (y1 + y2) / 2.0, fs, PURPLE);
 
-        let wrong = "Wrong Number Format";
-        let correct = "Session Number Saved";
+        let wrong = "NOK";
+        let correct = "OK";
+        let text = "Number of Sessions";
+        let fs = Self::fit_font_size(text, l.inner_w() / 1.5, l.unit * 0.5);
+        Self::draw_text_centered(text, l.panel_w / 3.0, l.unit * 4.75, fs, DARKPURPLE);
         if let Some(v) = Self::number_input(
             hash!(),
-            "Number of Sessions",
+            "",
             &mut self.ns_str,
-            vec2(l.margin, l.unit * 5.5),
-            vec2(l.inner_w(), l.unit * 0.8),
+            vec2(l.margin, l.unit * 5.),
+            vec2(l.inner_w() / 1.5, l.unit * 0.3),
             1,
             10000,
         ) {
             self.num_sess = v;
             let fs = Self::fit_font_size(correct, l.inner_w(), l.unit * 0.6);
-            Self::draw_text_centered(correct, l.panel_w / 2.0, l.unit * 5., fs, GREEN);
+            Self::draw_text_centered(correct, 5.0 * l.panel_w / 6.0, l.unit * 5., fs, DARKGREEN);
         } else {
             let fs = Self::fit_font_size(wrong, l.inner_w(), l.unit * 0.6);
-            Self::draw_text_centered(wrong, l.panel_w / 2.0, l.unit * 5., fs, RED);
+            Self::draw_text_centered(wrong, 5.0 * l.panel_w / 6.0, l.unit * 5., fs, RED);
         }
+        draw_line(
+            l.margin,
+            l.unit * 5.5,
+            l.panel_w - l.margin,
+            l.unit * 5.5,
+            thickness / 2.0,
+            WHITE,
+        );
 
         // Num of Sessions
         root_ui().pop_skin();
