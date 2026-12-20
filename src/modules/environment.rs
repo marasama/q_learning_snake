@@ -1,17 +1,17 @@
 use std::collections::VecDeque;
 
-use rand::random_range;
+use rand::{distr::slice::Empty, random_range};
 
 use macroquad::prelude::{
-    draw_rectangle, draw_rectangle_lines, screen_height, screen_width, Color, BLACK, BLUE,
-    DARKBLUE, DARKGRAY, GRAY, GREEN, RED,
+    draw_rectangle, draw_rectangle_lines, draw_text, screen_height, screen_width, Color, BLACK,
+    BLUE, DARKBLUE, DARKGRAY, GRAY, GREEN, RED, WHITE,
 };
 
-pub enum ACTIONS {
-    LEFT = 0,
-    RIGHT = 1,
-    UP = 2,
-    DOWN = 3,
+pub enum Actions {
+    Up,
+    Right,
+    Down,
+    Left,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -27,14 +27,97 @@ pub enum MapElements {
 pub struct Map {
     blocks: Vec<MapElements>,
     snake: VecDeque<usize>,
-    g_app_pos: [usize; 3],
-    r_app_pos: usize,
     row_size: usize,
     col_size: usize,
 }
 
 impl Map {
-    fn fill_the_walls(map: &mut Vec<MapElements>, row_size: usize, col_size: usize) -> () {
+    fn reset_map(&mut self) {
+        self.blocks = vec![MapElements::Empty; (self.row_size) * (self.col_size)];
+        Self::fill_the_walls(&mut self.blocks, self.row_size, self.col_size);
+
+        Self::place_random(
+            &mut self.blocks,
+            self.row_size,
+            self.col_size,
+            MapElements::GreenApple,
+        );
+        Self::place_random(
+            &mut self.blocks,
+            self.row_size,
+            self.col_size,
+            MapElements::GreenApple,
+        );
+        Self::place_random(
+            &mut self.blocks,
+            self.row_size,
+            self.col_size,
+            MapElements::GreenApple,
+        );
+
+        Self::place_random(
+            &mut self.blocks,
+            self.row_size,
+            self.col_size,
+            MapElements::RedApple,
+        );
+
+        self.snake = Self::place_snake(&mut self.blocks, self.row_size, self.col_size);
+    }
+    pub fn move_snake(&mut self, action: Actions) -> bool {
+        let head = *self.snake.front().unwrap();
+
+        let mut res = true;
+        let new_head = match action {
+            Actions::Up => head - self.row_size,
+            Actions::Right => head + 1,
+            Actions::Down => head + self.row_size,
+            Actions::Left => head - 1,
+        };
+
+        let target = self.blocks[new_head];
+
+        if target == MapElements::Wall {
+            res = false;
+        }
+
+        if target != MapElements::GreenApple {
+            let tail = self.snake.pop_back().unwrap();
+            self.blocks[tail] = MapElements::Empty;
+        }
+
+        if target == MapElements::RedApple {
+            if let Some(tail) = self.snake.pop_back() {
+                self.blocks[tail] = MapElements::Empty;
+            } else {
+                res = false;
+            }
+        }
+
+        if self.blocks[new_head] == MapElements::Tail {
+            res = false;
+        }
+
+        if self.snake.front() == Some(&head) {
+            self.blocks[head] = MapElements::Tail;
+        } else {
+            self.blocks[head] = MapElements::Empty;
+        }
+
+        self.snake.push_front(new_head);
+        self.blocks[new_head] = MapElements::Head;
+
+        if target == MapElements::GreenApple || target == MapElements::RedApple {
+            Self::place_random(&mut self.blocks, self.row_size, self.col_size, target);
+        }
+        if !res {
+            self.reset_map();
+            return false;
+        }
+        true
+    }
+
+    fn fill_the_walls(map: &mut [MapElements], row_size: usize, col_size: usize) {
         if row_size == 0 || col_size == 0 {
             return;
         }
@@ -117,34 +200,34 @@ impl Map {
         let mut blocks = vec![MapElements::Empty; (row_size) * (col_size)];
         Self::fill_the_walls(&mut blocks, row_size, col_size);
 
-        let g_app_pos = [
-            Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple),
-            Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple),
-            Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple),
-        ];
+        Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
+        Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
+        Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
 
-        let r_app_pos = Self::place_random(&mut blocks, row_size, col_size, MapElements::RedApple);
+        Self::place_random(&mut blocks, row_size, col_size, MapElements::RedApple);
 
         let snake = Self::place_snake(&mut blocks, row_size, col_size);
 
         Self {
             blocks,
             snake,
-            g_app_pos,
-            r_app_pos,
             row_size,
             col_size,
         }
     }
 
     pub fn draw(&self) {
+        let score_height = 50.;
         let margin = 20.0;
         let w = self.row_size as f32;
         let h = self.col_size as f32;
 
-        let cell = ((screen_width() - 2.0 * margin) / w).min((screen_height() - 2.0 * margin) / h);
+        let avail_w = screen_width() - 2.0 * margin;
+        let avail_h = screen_height() - 2.0 * margin;
+
+        let cell = (avail_w / w).min(avail_h / h);
         let off_x = (screen_width() - cell * w) / 2.0;
-        let off_y = (screen_height() - cell * h) / 2.0;
+        let off_y = margin + score_height + (avail_h - cell * h) / 2.0;
 
         for (i, elem) in self.blocks.iter().enumerate() {
             let x = off_x + (i % self.row_size) as f32 * cell;
@@ -161,5 +244,7 @@ impl Map {
             draw_rectangle(x, y, cell, cell, color);
             draw_rectangle_lines(x, y, cell, cell, 1.0, BLACK);
         }
+        let text = format!("Score: {}", self.snake.len());
+        draw_text(text, avail_w / 2. - 40.0, 40.0, 36.0, WHITE);
     }
 }
