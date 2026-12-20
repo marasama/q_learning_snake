@@ -1,11 +1,7 @@
+use crate::modules::interpreter::*;
 use std::collections::VecDeque;
 
-use rand::{distr::slice::Empty, random_range};
-
-use macroquad::prelude::{
-    draw_rectangle, draw_rectangle_lines, draw_text, screen_height, screen_width, Color, BLACK,
-    BLUE, DARKBLUE, DARKGRAY, GRAY, GREEN, RED, WHITE,
-};
+use rand::random_range;
 
 pub enum Actions {
     Up,
@@ -25,14 +21,17 @@ pub enum MapElements {
 }
 
 pub struct Map {
-    blocks: Vec<MapElements>,
-    snake: VecDeque<usize>,
-    row_size: usize,
-    col_size: usize,
+    pub blocks: Vec<MapElements>,
+    pub snake: VecDeque<usize>,
+    pub record: usize,
+    pub row_size: usize,
+    pub col_size: usize,
+    pub num_sess: usize,
+    pub ns_str: String,
 }
 
 impl Map {
-    fn reset_map(&mut self) {
+    pub fn reset_map(&mut self) {
         self.blocks = vec![MapElements::Empty; (self.row_size) * (self.col_size)];
         Self::fill_the_walls(&mut self.blocks, self.row_size, self.col_size);
 
@@ -113,6 +112,10 @@ impl Map {
         if !res {
             self.reset_map();
             return false;
+        }
+        print_vision(self);
+        if self.snake.len() > self.record {
+            self.record = self.snake.len();
         }
         true
     }
@@ -211,40 +214,11 @@ impl Map {
         Self {
             blocks,
             snake,
+            record: 3,
+            num_sess: 10,
+            ns_str: String::from(""),
             row_size,
             col_size,
         }
-    }
-
-    pub fn draw(&self) {
-        let score_height = 50.;
-        let margin = 20.0;
-        let w = self.row_size as f32;
-        let h = self.col_size as f32;
-
-        let avail_w = screen_width() - 2.0 * margin;
-        let avail_h = screen_height() - 2.0 * margin;
-
-        let cell = (avail_w / w).min(avail_h / h);
-        let off_x = (screen_width() - cell * w) / 2.0;
-        let off_y = margin + score_height + (avail_h - cell * h) / 2.0;
-
-        for (i, elem) in self.blocks.iter().enumerate() {
-            let x = off_x + (i % self.row_size) as f32 * cell;
-            let y = off_y + (i / self.row_size) as f32 * cell;
-
-            let color: Color = match elem {
-                MapElements::Head => DARKBLUE,
-                MapElements::Tail => BLUE,
-                MapElements::Wall => DARKGRAY,
-                MapElements::Empty => GRAY,
-                MapElements::RedApple => RED,
-                MapElements::GreenApple => GREEN,
-            };
-            draw_rectangle(x, y, cell, cell, color);
-            draw_rectangle_lines(x, y, cell, cell, 1.0, BLACK);
-        }
-        let text = format!("Score: {}", self.snake.len());
-        draw_text(text, avail_w / 2. - 40.0, 40.0, 36.0, WHITE);
     }
 }

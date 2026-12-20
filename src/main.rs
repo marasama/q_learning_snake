@@ -1,5 +1,7 @@
 use macroquad::prelude::*;
+use macroquad::ui::root_ui;
 use q_learning_snake::modules::environment::*;
+use q_learning_snake::modules::interpreter::*;
 
 fn window_conf() -> Conf {
     Conf {
@@ -14,7 +16,9 @@ fn window_conf() -> Conf {
 async fn main() {
     let height = 10;
     let width = 10;
+
     let mut map = Map::new(width, height);
+    print_vision(&map);
     loop {
         if is_key_pressed(KeyCode::R) {
             map = Map::new(width, height);
@@ -37,7 +41,8 @@ async fn main() {
         }
 
         clear_background(BLACK);
-        map.draw();
+        map.draw_map(0.33);
+        map.draw_left_panel(0.33);
         next_frame().await;
     }
 }
