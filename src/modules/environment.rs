@@ -2,6 +2,11 @@ use std::collections::VecDeque;
 
 use rand::random_range;
 
+use macroquad::prelude::{
+    draw_rectangle, draw_rectangle_lines, screen_height, screen_width, Color, BLACK, BLUE,
+    DARKBLUE, DARKGRAY, GRAY, GREEN, RED,
+};
+
 pub enum ACTIONS {
     LEFT = 0,
     RIGHT = 1,
@@ -129,6 +134,32 @@ impl Map {
             r_app_pos,
             row_size,
             col_size,
+        }
+    }
+
+    pub fn draw(&self) {
+        let margin = 20.0;
+        let w = self.row_size as f32;
+        let h = self.col_size as f32;
+
+        let cell = ((screen_width() - 2.0 * margin) / w).min((screen_height() - 2.0 * margin) / h);
+        let off_x = (screen_width() - cell * w) / 2.0;
+        let off_y = (screen_height() - cell * h) / 2.0;
+
+        for (i, elem) in self.blocks.iter().enumerate() {
+            let x = off_x + (i % self.row_size) as f32 * cell;
+            let y = off_y + (i / self.row_size) as f32 * cell;
+
+            let color: Color = match elem {
+                MapElements::Head => DARKBLUE,
+                MapElements::Tail => BLUE,
+                MapElements::Wall => DARKGRAY,
+                MapElements::Empty => GRAY,
+                MapElements::RedApple => RED,
+                MapElements::GreenApple => GREEN,
+            };
+            draw_rectangle(x, y, cell, cell, color);
+            draw_rectangle_lines(x, y, cell, cell, 1.0, BLACK);
         }
     }
 }
