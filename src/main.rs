@@ -17,7 +17,9 @@ async fn main() {
     let height = 10;
     let width = 10;
 
-    let bot = QTable::new(0.1, 0.995, 0.1, 0.95, 5, 5);
+    let is_user_active = true;
+
+    let bot = QTable::new(0.1, 0.995, 0.1, 0.95, 0.1, 5, 5, (0.1, 0.1, 0.1, 0.1));
     let mut map = Simulation::new(width, height, bot.clone());
     print_vision(&map);
     loop {
@@ -28,19 +30,20 @@ async fn main() {
             break;
         }
 
-        if is_key_pressed(KeyCode::W) {
-            map.move_snake(Actions::Up);
+        if is_user_active {
+            if is_key_pressed(KeyCode::W) {
+                map.move_snake(Actions::Up);
+            }
+            if is_key_pressed(KeyCode::D) {
+                map.move_snake(Actions::Right);
+            }
+            if is_key_pressed(KeyCode::S) {
+                map.move_snake(Actions::Down);
+            }
+            if is_key_pressed(KeyCode::A) {
+                map.move_snake(Actions::Left);
+            }
         }
-        if is_key_pressed(KeyCode::D) {
-            map.move_snake(Actions::Right);
-        }
-        if is_key_pressed(KeyCode::S) {
-            map.move_snake(Actions::Down);
-        }
-        if is_key_pressed(KeyCode::A) {
-            map.move_snake(Actions::Left);
-        }
-
         clear_background(BLACK);
         map.draw_map(0.33);
         map.draw_left_panel(0.33);

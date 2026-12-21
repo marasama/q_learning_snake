@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{env::temp_dir, str::FromStr};
 
 use crate::modules::environment::*;
 
@@ -68,7 +68,7 @@ impl Simulation {
             .filter_numbers()
             .ui(&mut root_ui(), text);
 
-        text.parse::<K>().ok().filter(|a| *a < max && *a > min)
+        text.parse::<K>().ok().filter(|a| *a <= max && *a >= min)
     }
     pub fn draw_left_panel(&mut self, panel_game_ratio: f32) {
         let l = PanelLayout::new(panel_game_ratio);
@@ -82,8 +82,14 @@ impl Simulation {
             .color_hovered(Color::from_rgba(155, 0, 155, 255))
             .margin(RectOffset::new(0., 0., 0., 0.))
             .build();
+        let editbox_style = root_ui()
+            .style_builder()
+            .font_size((l.unit * 0.25) as u16)
+            .text_color(BLACK)
+            .build();
         let custom_skin = Skin {
             button_style,
+            editbox_style,
             ..root_ui().default_skin()
         };
         root_ui().push_skin(&custom_skin);
@@ -151,20 +157,20 @@ impl Simulation {
             WHITE,
         );
 
-        // Learning Rate
-        let text = "Learning Rate";
+        // Gamma
+        let text = "Gamma";
         let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
         Self::draw_text_centered(text, l.panel_w / 6.0, l.unit * 5.75, fs, DARKPURPLE);
         if let Some(v) = Self::number_input(
             hash!(),
             "",
-            &mut self.bot.lr_str,
+            &mut self.bot.gamma_str,
             vec2(l.margin, l.unit * 5.75),
             vec2(l.inner_w() / 3.0, l.unit * 0.3),
             0.0,
             1.0,
         ) {
-            self.bot.learning_rate = v;
+            self.bot.gamma = v;
             let fs = Self::fit_font_size(correct, l.panel_w / 6.0, l.unit * 0.5);
             Self::draw_text_centered(correct, 2.5 * l.panel_w / 6.0, l.unit * 6.20, fs, DARKGREEN);
         } else {
@@ -241,7 +247,7 @@ impl Simulation {
             WHITE,
         );
 
-        // Epsilon Greed
+        // Epsilon Decay
         let text = "Epsilon Decay";
         let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
         Self::draw_text_centered(text, 2. * l.panel_w / 3.0, l.unit * 6.75, fs, DARKPURPLE);
@@ -279,6 +285,137 @@ impl Simulation {
             self.reset_map();
             self.record = 3;
         }
+
+        let text = "Rewards";
+        let fs = Self::fit_font_size(text, l.inner_w() / 3., l.unit * 0.5);
+        Self::draw_text_centered(text, l.panel_w / 2.0, l.unit * 7.8, fs, DARKPURPLE);
+
+        let tmp_cell_size = l.inner_w() / 5.0;
+
+        let text = "Green Apple";
+        let fs = Self::fit_font_size(text, tmp_cell_size, l.unit * 0.3);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.g_rew_str,
+            vec2(l.margin, l.unit * 6.75),
+            vec2(tmp_cell_size, l.unit * 0.3),
+            -1000.0,
+            1000.0,
+        ) {
+            self.bot.g_app_rew = v;
+            Self::draw_text_centered(text, l.inner_w() / 6.0, l.unit * 8., fs, DARKGREEN);
+        } else {
+            Self::draw_text_centered(text, l.inner_w() / 6.0, l.unit * 8., fs, RED);
+        }
+
+        let text = "Red Apple";
+        let fs = Self::fit_font_size(text, tmp_cell_size, l.unit * 0.3);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.r_rew_str,
+            vec2(l.margin * 2. + tmp_cell_size, l.unit * 6.45),
+            vec2(tmp_cell_size, l.unit * 0.3),
+            -1000.0,
+            1000.0,
+        ) {
+            self.bot.r_app_rew = v;
+            Self::draw_text_centered(text, l.inner_w() / 2.3, l.unit * 8., fs, DARKGREEN);
+        } else {
+            Self::draw_text_centered(text, l.inner_w() / 2.3, l.unit * 8., fs, RED);
+        }
+
+        let text = "Death";
+        let fs = Self::fit_font_size(text, tmp_cell_size, l.unit * 0.3);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.d_rew_str,
+            vec2(l.margin * 3.1 + 2. * tmp_cell_size, l.unit * 6.15),
+            vec2(tmp_cell_size, l.unit * 0.3),
+            -1000.0,
+            1000.0,
+        ) {
+            self.bot.death_rew = v;
+            Self::draw_text_centered(
+                text,
+                l.inner_w() / 1.5 + l.margin / 2.0,
+                l.unit * 8.05,
+                fs,
+                DARKGREEN,
+            );
+        } else {
+            Self::draw_text_centered(
+                text,
+                l.inner_w() / 1.5 + l.margin / 2.0,
+                l.unit * 8.05,
+                fs,
+                RED,
+            );
+        }
+
+        let text = "Empty Step";
+        let fs = Self::fit_font_size(text, tmp_cell_size, l.unit * 0.3);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.s_rew_str,
+            vec2(l.inner_w() - tmp_cell_size + l.margin * 1.1, l.unit * 5.85),
+            vec2(tmp_cell_size, l.unit * 0.3),
+            -1000.0,
+            1000.0,
+        ) {
+            self.bot.step_rew = v;
+            Self::draw_text_centered(
+                text,
+                l.inner_w() - tmp_cell_size / 4.,
+                l.unit * 8.05,
+                fs,
+                DARKGREEN,
+            );
+        } else {
+            Self::draw_text_centered(text, l.inner_w() - l.margin, l.unit * 8.05, fs, RED);
+        }
+
+        draw_line(
+            l.margin,
+            l.unit * 8.75,
+            l.panel_w - l.margin,
+            l.unit * 8.75,
+            thickness / 2.,
+            WHITE,
+        );
+        // Learning Rate
+        let text = "Learning Rate";
+        let fs = Self::fit_font_size(text, l.inner_w() / 1.5, l.unit * 0.5);
+        Self::draw_text_centered(text, l.panel_w / 3.0, l.unit * 9.0, fs, DARKPURPLE);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.lr_str,
+            vec2(l.margin, l.unit * 6.60),
+            vec2(l.inner_w() / 1.5, l.unit * 0.3),
+            0.001,
+            1.0,
+        ) {
+            self.bot.learning_rate = v;
+            let fs = Self::fit_font_size(correct, l.inner_w(), l.unit * 0.6);
+            Self::draw_text_centered(correct, 5.0 * l.panel_w / 6.0, l.unit * 9.2, fs, DARKGREEN);
+        } else {
+            let fs = Self::fit_font_size(wrong, l.inner_w(), l.unit * 0.6);
+            Self::draw_text_centered(wrong, 5.0 * l.panel_w / 6.0, l.unit * 9.2, fs, RED);
+        }
+
+        draw_line(
+            l.margin,
+            l.unit * 9.75,
+            l.panel_w - l.margin,
+            l.unit * 9.75,
+            thickness / 2.,
+            WHITE,
+        );
+
         root_ui().pop_skin();
     }
 

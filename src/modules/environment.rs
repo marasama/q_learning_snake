@@ -5,10 +5,10 @@ use std::collections::VecDeque;
 use rand::random_range;
 
 pub enum Actions {
-    Up,
-    Right,
-    Down,
-    Left,
+    Up = 0,
+    Right = 1,
+    Down = 2,
+    Left = 3,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -19,6 +19,13 @@ pub enum MapElements {
     Tail,
     Wall,
     Empty,
+}
+
+pub enum StepResult {
+    RedApple,
+    GreenApple,
+    Step,
+    Death,
 }
 
 pub struct Simulation {
@@ -59,10 +66,10 @@ impl Simulation {
 
         self.snake = Self::place_snake(&mut self.blocks, self.row_size, self.col_size);
     }
-    pub fn move_snake(&mut self, action: Actions) -> bool {
+    pub fn move_snake(&mut self, action: Actions) -> StepResult {
         let head = *self.snake.front().unwrap();
 
-        let mut res = true;
+        let mut res = StepResult::Step;
         let new_head = match action {
             Actions::Up => head - self.row_size,
             Actions::Right => head + 1,
@@ -73,24 +80,26 @@ impl Simulation {
         let target = self.blocks[new_head];
 
         if target == MapElements::Wall {
-            res = false;
+            return StepResult::Death;
         }
 
         if target != MapElements::GreenApple {
             let tail = self.snake.pop_back().unwrap();
+            res = StepResult::Step;
             self.blocks[tail] = MapElements::Empty;
         }
 
         if target == MapElements::RedApple {
             if let Some(tail) = self.snake.pop_back() {
+                res = StepResult::RedApple;
                 self.blocks[tail] = MapElements::Empty;
             } else {
-                res = false;
+                res = StepResult::Death;
             }
         }
 
         if self.blocks[new_head] == MapElements::Tail {
-            res = false;
+            res = StepResult::Death;
         }
 
         if self.snake.front() == Some(&head) {
@@ -102,18 +111,18 @@ impl Simulation {
         self.snake.push_front(new_head);
         self.blocks[new_head] = MapElements::Head;
 
+        if self.snake.len() >= (self.row_size - 2) * (self.col_size - 2) - 3 {
+            //self.reset_map();
+            return StepResult::GreenApple;
+        }
         if target == MapElements::GreenApple || target == MapElements::RedApple {
             Self::place_random(&mut self.blocks, self.row_size, self.col_size, target);
-        }
-        if !res {
-            self.reset_map();
-            return false;
         }
         print_vision(self);
         if self.snake.len() > self.record {
             self.record = self.snake.len();
         }
-        true
+        res
     }
 
     fn fill_the_walls(map: &mut [MapElements], row_size: usize, col_size: usize) {
@@ -199,7 +208,6 @@ impl Simulation {
         let mut blocks = vec![MapElements::Empty; (row_size) * (col_size)];
         Self::fill_the_walls(&mut blocks, row_size, col_size);
 
-        Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
         Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
         Self::place_random(&mut blocks, row_size, col_size, MapElements::GreenApple);
 
