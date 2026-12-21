@@ -1,6 +1,6 @@
 use crate::modules::environment::*;
 
-pub fn print_vision(map: &Map) {
+pub fn print_vision(map: &Simulation) {
     let head_pos = map.snake.front().unwrap();
     let head_r = head_pos / map.col_size;
     let head_c = head_pos % map.col_size;

@@ -1,5 +1,5 @@
 use macroquad::prelude::*;
-use macroquad::ui::root_ui;
+use q_learning_snake::modules::agent::QTable;
 use q_learning_snake::modules::environment::*;
 use q_learning_snake::modules::interpreter::*;
 
@@ -17,11 +17,12 @@ async fn main() {
     let height = 10;
     let width = 10;
 
-    let mut map = Map::new(width, height);
+    let bot = QTable::new(0.1, 0.995, 0.1, 0.95, 5, 5);
+    let mut map = Simulation::new(width, height, bot.clone());
     print_vision(&map);
     loop {
         if is_key_pressed(KeyCode::R) {
-            map = Map::new(width, height);
+            map = Simulation::new(width, height, bot.clone());
         }
         if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
             break;

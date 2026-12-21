@@ -1,4 +1,4 @@
-use core::hash;
+use std::str::FromStr;
 
 use crate::modules::environment::*;
 
@@ -30,7 +30,7 @@ impl PanelLayout {
         let (sw, sh) = (screen_width(), screen_height());
         Self {
             panel_w: sw * panel_game_ratio,
-            margin: sw.min(sh) * 0.0025,
+            margin: sw.min(sh) * 0.025,
             unit: sh / 12.,
         }
     }
@@ -40,7 +40,7 @@ impl PanelLayout {
     }
 }
 
-impl Map {
+impl Simulation {
     fn fit_font_size(text: &str, max_w: f32, max_h: f32) -> f32 {
         let w = measure_text(text, None, 100, 1.).width.max(1.0);
         (max_w / w * 100.).min(max_h).floor().max(1.0)
@@ -51,15 +51,15 @@ impl Map {
         draw_text(text, cx - d.width / 2.0, cy + d.height / 2.0, size, color);
     }
 
-    fn number_input(
+    fn number_input<K: FromStr + PartialEq + PartialOrd>(
         id: macroquad::ui::Id,
         label: &str,
         text: &mut String,
         pos: Vec2,
         size: Vec2,
-        min: usize,
-        max: usize,
-    ) -> Option<usize> {
+        min: K,
+        max: K,
+    ) -> Option<K> {
         widgets::InputText::new(id)
             .size(size)
             .position(pos)
@@ -68,7 +68,7 @@ impl Map {
             .filter_numbers()
             .ui(&mut root_ui(), text);
 
-        text.parse::<usize>().ok().map(|v| v.clamp(min, max))
+        text.parse::<K>().ok().filter(|a| *a < max && *a > min)
     }
     pub fn draw_left_panel(&mut self, panel_game_ratio: f32) {
         let l = PanelLayout::new(panel_game_ratio);
@@ -121,6 +121,8 @@ impl Map {
 
         let wrong = "NOK";
         let correct = "OK";
+
+        // Num of Sessions
         let text = "Number of Sessions";
         let fs = Self::fit_font_size(text, l.inner_w() / 1.5, l.unit * 0.5);
         Self::draw_text_centered(text, l.panel_w / 3.0, l.unit * 4.75, fs, DARKPURPLE);
@@ -149,7 +151,134 @@ impl Map {
             WHITE,
         );
 
-        // Num of Sessions
+        // Learning Rate
+        let text = "Learning Rate";
+        let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
+        Self::draw_text_centered(text, l.panel_w / 6.0, l.unit * 5.75, fs, DARKPURPLE);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.lr_str,
+            vec2(l.margin, l.unit * 5.75),
+            vec2(l.inner_w() / 3.0, l.unit * 0.3),
+            0.0,
+            1.0,
+        ) {
+            self.bot.learning_rate = v;
+            let fs = Self::fit_font_size(correct, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(correct, 2.5 * l.panel_w / 6.0, l.unit * 6.20, fs, DARKGREEN);
+        } else {
+            let fs = Self::fit_font_size(wrong, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(wrong, 2.5 * l.panel_w / 6.0, l.unit * 6.20, fs, RED);
+        }
+
+        draw_line(
+            l.panel_w / 2.0,
+            l.unit * 5.5,
+            l.panel_w / 2.0,
+            l.unit * 6.5,
+            thickness / 2.0,
+            WHITE,
+        );
+
+        // Epsilon
+        let text = "Epsilon";
+        let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
+        Self::draw_text_centered(text, 2. * l.panel_w / 3.0, l.unit * 5.75, fs, DARKPURPLE);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.eps_str,
+            vec2(l.panel_w / 2. + l.margin, l.unit * 5.46),
+            vec2(l.inner_w() / 3.0, l.unit * 0.3),
+            0.0,
+            1.0,
+        ) {
+            self.bot.epsilon = v;
+            let fs = Self::fit_font_size(correct, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(correct, 5.5 * l.panel_w / 6.0, l.unit * 6.20, fs, DARKGREEN);
+        } else {
+            let fs = Self::fit_font_size(wrong, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(wrong, 5.5 * l.panel_w / 6.0, l.unit * 6.20, fs, RED);
+        }
+
+        draw_line(
+            l.margin,
+            l.unit * 6.5,
+            l.panel_w - l.margin,
+            l.unit * 6.5,
+            thickness / 2.0,
+            WHITE,
+        );
+
+        // Minimum Epsilon
+        let text = "Min. Epsilon";
+        let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
+        Self::draw_text_centered(text, l.panel_w / 6.0, l.unit * 6.75, fs, DARKPURPLE);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.m_eps_str,
+            vec2(l.margin, l.unit * 6.15),
+            vec2(l.inner_w() / 3.0, l.unit * 0.3),
+            0.0,
+            1.0,
+        ) {
+            self.bot.min_epsilon = v;
+            let fs = Self::fit_font_size(correct, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(correct, 2.5 * l.panel_w / 6.0, l.unit * 7.20, fs, DARKGREEN);
+        } else {
+            let fs = Self::fit_font_size(wrong, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(wrong, 2.5 * l.panel_w / 6.0, l.unit * 7.20, fs, RED);
+        }
+
+        draw_line(
+            l.panel_w / 2.0,
+            l.unit * 6.5,
+            l.panel_w / 2.0,
+            l.unit * 7.5,
+            thickness / 2.0,
+            WHITE,
+        );
+
+        // Epsilon Greed
+        let text = "Epsilon Decay";
+        let fs = Self::fit_font_size(text, l.inner_w() / 3.0, l.unit * 0.5);
+        Self::draw_text_centered(text, 2. * l.panel_w / 3.0, l.unit * 6.75, fs, DARKPURPLE);
+        if let Some(v) = Self::number_input(
+            hash!(),
+            "",
+            &mut self.bot.eps_dec_str,
+            vec2(l.panel_w / 2. + l.margin, l.unit * 5.89),
+            vec2(l.inner_w() / 3.0, l.unit * 0.3),
+            0.0,
+            1.0,
+        ) {
+            self.bot.eps_decay = v;
+            let fs = Self::fit_font_size(correct, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(correct, 5.5 * l.panel_w / 6.0, l.unit * 7.20, fs, DARKGREEN);
+        } else {
+            let fs = Self::fit_font_size(wrong, l.panel_w / 6.0, l.unit * 0.5);
+            Self::draw_text_centered(wrong, 5.5 * l.panel_w / 6.0, l.unit * 7.20, fs, RED);
+        }
+
+        draw_line(
+            l.margin,
+            l.unit * 7.5,
+            l.panel_w - l.margin,
+            l.unit * 7.5,
+            thickness / 2.0,
+            WHITE,
+        );
+
+        if widgets::Button::new("Reset")
+            .position(vec2(l.margin, l.unit * 2.))
+            .size(vec2(l.inner_w(), l.unit))
+            .ui(&mut root_ui())
+        {
+            self.reset_map();
+            self.record = 3;
+        }
         root_ui().pop_skin();
     }
 

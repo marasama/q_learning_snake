@@ -1,3 +1,4 @@
+use crate::modules::agent::*;
 use crate::modules::interpreter::*;
 use std::collections::VecDeque;
 
@@ -20,7 +21,7 @@ pub enum MapElements {
     Empty,
 }
 
-pub struct Map {
+pub struct Simulation {
     pub blocks: Vec<MapElements>,
     pub snake: VecDeque<usize>,
     pub record: usize,
@@ -28,19 +29,14 @@ pub struct Map {
     pub col_size: usize,
     pub num_sess: usize,
     pub ns_str: String,
+    pub bot: QTable,
 }
 
-impl Map {
+impl Simulation {
     pub fn reset_map(&mut self) {
         self.blocks = vec![MapElements::Empty; (self.row_size) * (self.col_size)];
         Self::fill_the_walls(&mut self.blocks, self.row_size, self.col_size);
 
-        Self::place_random(
-            &mut self.blocks,
-            self.row_size,
-            self.col_size,
-            MapElements::GreenApple,
-        );
         Self::place_random(
             &mut self.blocks,
             self.row_size,
@@ -196,7 +192,7 @@ impl Map {
         }
     }
 
-    pub fn new(row_size: usize, col_size: usize) -> Self {
+    pub fn new(row_size: usize, col_size: usize, bot: QTable) -> Self {
         assert!(row_size * col_size >= 9, "Map size is to small!");
         let row_size = row_size + 2;
         let col_size = col_size + 2;
@@ -216,9 +212,10 @@ impl Map {
             snake,
             record: 3,
             num_sess: 10,
-            ns_str: String::from(""),
+            ns_str: String::from("10"),
             row_size,
             col_size,
+            bot,
         }
     }
 }
