@@ -25,11 +25,14 @@ async fn main() {
         0.01,
         0.995,
         0.9,
-        625,
+        4096,
         4,
         (15.0, -10.0, -100.0, -0.1),
     );
     let mut map = Simulation::new(width, height, bot.clone());
+    while map.session_count < 200000 {
+        bot_step(&mut map, true);
+    }
     print_vision(&map);
     loop {
         if is_key_pressed(KeyCode::R) {
@@ -53,7 +56,7 @@ async fn main() {
                 map.move_snake(Actions::Left);
             }
         }
-        bot_step(&mut map, true);
+        bot_step(&mut map, false);
         clear_background(BLACK);
         map.draw_map(0.33);
         map.draw_left_panel(0.33);

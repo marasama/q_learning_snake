@@ -22,9 +22,9 @@ pub fn bot_step(map: &mut Simulation, learn: bool) -> bool {
         if learn {
             map.bot.decay_epsilon();
         }
+        map.session_count += 1;
         map.reset_map();
     }
-    map.session_count += 1;
     done
 }
 
@@ -56,11 +56,13 @@ pub fn print_vision(map: &Simulation) {
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum States {
-    Empty = 0,     // There is nothing
-    Death = 1,     // There is death beyond
-    GreApp = 2,    // There is green apple nearby
-    RedApp = 3,    // There is green apple nearby
-    FarGreApp = 4, // There is green apple but far
+    LargeEmpty = 0,
+    MediumEmpty = 1, // Two block emptiness
+    SmallEmpty = 2,  // One block emptiness
+    Death = 3,       // There is death beyond
+    FarGreApp = 4,   // There is green apple but far
+    GreApp = 5,      // There is green apple nearby
+    RedApp = 6,      // There is green apple nearby
 }
 
 pub fn scan_direction(map: &Simulation, head: usize, inc: isize) -> States {
@@ -70,13 +72,34 @@ pub fn scan_direction(map: &Simulation, head: usize, inc: isize) -> States {
         MapElements::RedApple => States::RedApp,
         MapElements::GreenApple => States::GreApp,
         MapElements::Empty => {
+            let mut i = 0;
             while map.blocks[idx] != MapElements::Wall {
                 idx = (idx as isize + inc) as usize;
                 if map.blocks[idx] == MapElements::GreenApple {
                     return States::FarGreApp;
                 }
+                if map.blocks[idx] == MapElements::Tail
+                    || map.blocks[idx] == MapElements::Wall
+                    || map.blocks[idx] == MapElements::RedApple
+                {
+                    if i == 0 {
+                        return States::SmallEmpty;
+                    } else if i == 1 || i == 2 {
+                        return States::MediumEmpty;
+                    } else {
+                        return States::LargeEmpty;
+                    }
+                }
+                i += 1;
             }
-            States::Empty
+
+            if i == 0 {
+                States::SmallEmpty
+            } else if i == 1 || i == 2 {
+                States::MediumEmpty
+            } else {
+                States::LargeEmpty
+            }
         }
     }
 }
@@ -88,5 +111,5 @@ pub fn convert_vision(map: &Simulation) -> usize {
     let down = scan_direction(map, *head_pos, map.row_size as isize);
     let left = scan_direction(map, *head_pos, -1);
 
-    (up as usize * 125) + (right as usize * 25) + (down as usize * 5) + (left as usize)
+    (up as usize * 512) + (right as usize * 64) + (down as usize * 8) + (left as usize)
 }
