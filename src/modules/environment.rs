@@ -4,11 +4,23 @@ use std::collections::VecDeque;
 
 use rand::random_range;
 
+#[derive(Clone, Copy, PartialEq)]
 pub enum Actions {
     Up = 0,
     Right = 1,
     Down = 2,
     Left = 3,
+}
+
+impl Actions {
+    pub fn from_index(idx: usize) -> Actions {
+        match idx {
+            0 => Actions::Up,
+            1 => Actions::Right,
+            2 => Actions::Down,
+            _ => Actions::Left,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -37,6 +49,7 @@ pub struct Simulation {
     pub num_sess: usize,
     pub ns_str: String,
     pub bot: QTable,
+    pub session_count: usize,
 }
 
 impl Simulation {
@@ -83,9 +96,10 @@ impl Simulation {
             return StepResult::Death;
         }
 
-        if target != MapElements::GreenApple {
+        if target == MapElements::GreenApple {
+            res = StepResult::GreenApple;
+        } else {
             let tail = self.snake.pop_back().unwrap();
-            res = StepResult::Step;
             self.blocks[tail] = MapElements::Empty;
         }
 
@@ -94,12 +108,12 @@ impl Simulation {
                 res = StepResult::RedApple;
                 self.blocks[tail] = MapElements::Empty;
             } else {
-                res = StepResult::Death;
+                return StepResult::Death;
             }
         }
 
         if self.blocks[new_head] == MapElements::Tail {
-            res = StepResult::Death;
+            return StepResult::Death;
         }
 
         if self.snake.front() == Some(&head) {
@@ -112,13 +126,11 @@ impl Simulation {
         self.blocks[new_head] = MapElements::Head;
 
         if self.snake.len() >= (self.row_size - 2) * (self.col_size - 2) - 3 {
-            //self.reset_map();
             return StepResult::GreenApple;
         }
         if target == MapElements::GreenApple || target == MapElements::RedApple {
             Self::place_random(&mut self.blocks, self.row_size, self.col_size, target);
         }
-        print_vision(self);
         if self.snake.len() > self.record {
             self.record = self.snake.len();
         }
@@ -224,6 +236,7 @@ impl Simulation {
             row_size,
             col_size,
             bot,
+            session_count: 0,
         }
     }
 }

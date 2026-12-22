@@ -416,6 +416,10 @@ impl Simulation {
             WHITE,
         );
 
+        let text = format!("Session Count: {}", self.session_count);
+        let fs = Self::fit_font_size(&text, l.inner_w() / 1.5, l.unit * 0.5);
+        Self::draw_text_centered(&text, l.panel_w / 2.0, l.unit * 10.0, fs, DARKPURPLE);
+
         root_ui().pop_skin();
     }
 

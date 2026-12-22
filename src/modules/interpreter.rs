@@ -1,13 +1,31 @@
 use crate::modules::environment::*;
 
-pub fn move_snake_intrp(map: &mut Simulation, action: Actions) {
-    let target = map.move_snake(action);
-    let reward = match target {
-        StepResult::Death => map.bot.death_rew,
-        StepResult::GreenApple => map.bot.g_app_rew,
-        StepResult::RedApple => map.bot.r_app_rew,
-        StepResult::Step => map.bot.step_rew,
+pub fn bot_step(map: &mut Simulation, learn: bool) -> bool {
+    let state = convert_vision(map);
+    let act = map.bot.choose_action(state, learn);
+    let result = map.move_snake(act);
+
+    let (reward, done) = match result {
+        StepResult::Death => (map.bot.death_rew, true),
+        StepResult::GreenApple => (map.bot.g_app_rew, false),
+        StepResult::RedApple => (map.bot.r_app_rew, false),
+        StepResult::Step => (map.bot.step_rew, false),
     };
+
+    let next_state = if done { 0 } else { convert_vision(map) };
+
+    if learn {
+        map.bot.update(state, act, reward, next_state, done);
+    }
+
+    if done {
+        if learn {
+            map.bot.decay_epsilon();
+        }
+        map.reset_map();
+    }
+    map.session_count += 1;
+    done
 }
 
 pub fn print_vision(map: &Simulation) {
@@ -36,6 +54,7 @@ pub fn print_vision(map: &Simulation) {
     println!();
 }
 
+#[derive(Clone, Copy, PartialEq)]
 pub enum States {
     Empty = 0,     // There is nothing
     Death = 1,     // There is death beyond

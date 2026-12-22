@@ -1,3 +1,5 @@
+use core::f32;
+
 use rand::random_range;
 
 use crate::modules::environment::Actions;
@@ -73,10 +75,55 @@ impl QTable {
         self.table[state * self.actions + action] = q_val;
     }
 
-    pub fn choose_action(&self, state: usize) -> Actions {
-        let first = state * self.actions;
-        let acts = &self.table[first..=first + 3];
+    pub fn choose_action(&self, state: usize, learn: bool) -> Actions {
         //let zort = acts.g_app_rew;
+        let r = random_range(0.0..1.0);
+        if learn && r < self.epsilon {
+            let act = random_range(0..self.actions);
+            return Actions::from_index(act);
+        }
 
-    },
+        let first = state * self.actions;
+        let row: &[f32] = &self.table[first..first + 4];
+        let max_q = row.iter().fold(f32::NEG_INFINITY, |acc, x| acc.max(*x));
+
+        let mut bests = Vec::new();
+        for a in 0..self.actions {
+            if (self.get_q(state, a) - max_q).abs() < 1e-6 {
+                bests.push(a);
+            }
+        }
+        Actions::from_index(bests[random_range(0..bests.len())])
+    }
+
+    pub fn update(
+        &mut self,
+        state: usize,
+        action: Actions,
+        reward: f32,
+        next_state: usize,
+        done: bool,
+    ) {
+        let a = action as usize;
+
+        let old_q = self.get_q(state, a);
+
+        let max_next_q = if done {
+            0.0
+        } else {
+            self.table[next_state * self.actions..next_state * self.actions + 4]
+                .iter()
+                .fold(f32::NEG_INFINITY, |acc, x| acc.max(*x))
+        };
+
+        let target = reward + self.gamma * max_next_q;
+
+        let new_q = old_q + self.learning_rate * (target - old_q);
+        self.set_q(state, a, new_q);
+    }
+
+    pub fn decay_epsilon(&mut self) {
+        self.epsilon = (self.epsilon * self.eps_decay).max(self.min_epsilon);
+        self.eps_str = format!("{}", self.epsilon);
+    }
 }

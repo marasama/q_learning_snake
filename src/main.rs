@@ -19,7 +19,16 @@ async fn main() {
 
     let is_user_active = true;
 
-    let bot = QTable::new(0.1, 0.995, 0.1, 0.95, 0.1, 5, 5, (0.1, 0.1, 0.1, 0.1));
+    let bot = QTable::new(
+        0.1,
+        1.0,
+        0.01,
+        0.995,
+        0.9,
+        625,
+        4,
+        (15.0, -10.0, -100.0, -0.1),
+    );
     let mut map = Simulation::new(width, height, bot.clone());
     print_vision(&map);
     loop {
@@ -44,6 +53,7 @@ async fn main() {
                 map.move_snake(Actions::Left);
             }
         }
+        bot_step(&mut map, true);
         clear_background(BLACK);
         map.draw_map(0.33);
         map.draw_left_panel(0.33);
