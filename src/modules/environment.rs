@@ -1,5 +1,4 @@
 use crate::modules::agent::*;
-use crate::modules::interpreter::*;
 use std::collections::VecDeque;
 
 use rand::random_range;
@@ -50,6 +49,7 @@ pub struct Simulation {
     pub ns_str: String,
     pub bot: QTable,
     pub session_count: usize,
+    pub last_app_step: usize,
 }
 
 impl Simulation {
@@ -77,6 +77,7 @@ impl Simulation {
             MapElements::RedApple,
         );
 
+        self.last_app_step = 0;
         self.snake = Self::place_snake(&mut self.blocks, self.row_size, self.col_size);
     }
     pub fn move_snake(&mut self, action: Actions) -> StepResult {
@@ -90,6 +91,7 @@ impl Simulation {
             Actions::Left => head - 1,
         };
 
+        self.last_app_step += 1;
         let target = self.blocks[new_head];
 
         if target == MapElements::Wall {
@@ -97,10 +99,14 @@ impl Simulation {
         }
 
         if target == MapElements::GreenApple {
+            self.last_app_step = 0;
             res = StepResult::GreenApple;
         } else {
             let tail = self.snake.pop_back().unwrap();
             self.blocks[tail] = MapElements::Empty;
+        }
+        if self.last_app_step >= (self.col_size * self.row_size) * 2 {
+            return StepResult::Death;
         }
 
         if target == MapElements::RedApple {
@@ -228,6 +234,7 @@ impl Simulation {
         let snake = Self::place_snake(&mut blocks, row_size, col_size);
 
         Self {
+            last_app_step: 0,
             blocks,
             snake,
             record: 3,

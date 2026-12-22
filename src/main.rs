@@ -25,14 +25,15 @@ async fn main() {
         0.01,
         0.995,
         0.9,
-        4096,
+        2401,
         4,
         (15.0, -10.0, -100.0, -0.1),
     );
     let mut map = Simulation::new(width, height, bot.clone());
-    while map.session_count < 200000 {
+    while map.session_count < 1_000_000 {
         bot_step(&mut map, true);
     }
+    //map.record = 0;
     print_vision(&map);
     loop {
         if is_key_pressed(KeyCode::R) {
