@@ -30,7 +30,7 @@ async fn main() {
         (15.0, -10.0, -100.0, -0.1),
     );
     let mut map = Simulation::new(width, height, bot.clone());
-    while map.session_count < 1_000_000 {
+    while map.session_count < 10_000 {
         bot_step(&mut map, true);
     }
     //map.record = 0;
