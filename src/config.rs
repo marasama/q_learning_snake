@@ -83,11 +83,11 @@ impl Config {
                         .next()
                         .ok_or("\"width\" expects a usize value! (Default: 10)")?;
 
-                    cfg.height = val
+                    cfg.width = val
                         .parse()
                         .map_err(|_| format!("Unvalid width number: {val}!"))?;
 
-                    if cfg.height < 5 {
+                    if cfg.width < 5 {
                         return Err("width must be bigger than 5!".into());
                     }
                 }
@@ -104,7 +104,7 @@ impl Config {
                 }
 
                 "-h" | "--help" => {
-                    return Err("Usage: snake [-sessions N] [-save PATH] [-load PATH] [-visual on|off] [-dontlearn] [-step-by-step] [-size N]".into());
+                    return Err("Usage: q_learning_snake [-sessions N] [-save PATH] [-load PATH] [-visual on|off] [-dontlearn] [-step-by-step] [-width N] [-height N]".into());
                 }
                 other => return Err(format!("Undefined argument {other}")),
             }

@@ -1,10 +1,12 @@
 use core::f32;
 
-use std::fs::*;
+use std::{fs::*, path::Path};
 
 use rand::random_range;
 
 use crate::modules::environment::Actions;
+
+const SIGNATURE: &[u8; 4] = b"QTBS";
 
 #[derive(Clone)]
 pub struct QTable {
@@ -129,7 +131,62 @@ impl QTable {
         self.eps_str = format!("{}", self.epsilon);
     }
 
-    //pub fn save(&self, path: &str) -> Result<(), String> {
-    //    std::fs::create_dir_all(path);
-    //}
+    pub fn save(&self, path: &str) -> Result<(), String> {
+        if let Some(parent) = Path::new(path).parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Couldn't crate the folder {e}"))?;
+        }
+
+        let mut buf = Vec::with_capacity(24 + self.table.len() * 4);
+        buf.extend_from_slice(SIGNATURE);
+        buf.extend_from_slice(&(self.states as u64).to_le_bytes());
+        buf.extend_from_slice(&(self.actions as u64).to_le_bytes());
+        buf.extend_from_slice(&self.epsilon.to_le_bytes());
+
+        for &val in &self.table {
+            buf.extend_from_slice(&val.to_le_bytes());
+        }
+
+        std::fs::write(path, &buf).map_err(|e| format!("Couldn't write the file {e}!"))?;
+        println!("Saved tabled to {path}!");
+
+        Ok(())
+    }
+
+    pub fn load(&mut self, path: &str) -> Result<(), String> {
+        let bytes = std::fs::read(path).map_err(|e| format!("Couldn't read from file {e}!"))?;
+        if bytes.len() < 24 || &bytes[0..4] != SIGNATURE {
+            return Err("Invalid or broken model file {path}!".into());
+        }
+
+        let states = u64::from_le_bytes(bytes[4..12].try_into().unwrap()) as usize;
+        let actions = u64::from_le_bytes(bytes[12..20].try_into().unwrap()) as usize;
+        let epsilon = f32::from_le_bytes(bytes[20..24].try_into().unwrap());
+
+        if self.states != states || self.actions != actions {
+            return Err(format!(
+                "Wrong State and Action size in file! Expected {}x{} - Found {}x{}!",
+                self.states, self.actions, states, actions
+            ));
+        }
+
+        let expected_len = states * actions * 4 + 24;
+        if bytes.len() != expected_len {
+            return Err(format!("Invalid or broken model file {path}!"));
+        }
+
+        self.table = bytes[24..]
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+
+        self.epsilon = epsilon;
+        self.eps_str = format!("{epsilon}");
+
+        println!("Loaded trained model from {path}!");
+
+        Ok(())
+    }
 }

@@ -16,7 +16,21 @@ fn window_conf() -> Conf {
 async fn run_visual(cfg: Config, bot: QTable) {
     let mut map = Simulation::new(cfg.width, cfg.height, bot.clone());
     print_vision(&map);
+    if let Some(load) = cfg.load_path
+        && let Err(e) = map.bot.load(&load)
+    {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
     loop {
+        if map.session_count.is_multiple_of(1000) {
+            println!("Session {} / {}", map.session_count, cfg.sessions)
+        }
+
+        if map.session_count >= cfg.sessions {
+            break;
+        }
+
         if is_key_pressed(KeyCode::R) {
             map = Simulation::new(cfg.width, cfg.height, bot.clone());
         }
@@ -45,10 +59,22 @@ async fn run_visual(cfg: Config, bot: QTable) {
         map.draw_left_panel(0.33);
         next_frame().await;
     }
+    if let Some(save) = cfg.save_path
+        && let Err(e) = map.bot.save(&save)
+    {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
 }
 
 fn run_headless(cfg: Config, bot: QTable) {
     let mut map = Simulation::new(cfg.width, cfg.height, bot.clone());
+    if let Some(load) = cfg.load_path
+        && let Err(e) = map.bot.load(&load)
+    {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
     loop {
         if map.session_count.is_multiple_of(100) {
             println!("Session {} / {}", map.session_count, cfg.sessions)
@@ -58,7 +84,13 @@ fn run_headless(cfg: Config, bot: QTable) {
             break;
         }
         bot_step(&mut map, cfg.learn);
-        map.session_count += 1;
+    }
+
+    if let Some(save) = cfg.save_path
+        && let Err(e) = map.bot.save(&save)
+    {
+        eprintln!("{e}");
+        std::process::exit(1);
     }
 
     println!("Game over, max length: {}", map.record);
