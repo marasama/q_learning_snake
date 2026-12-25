@@ -1,5 +1,7 @@
 use core::f32;
 
+use std::fs::*;
+
 use rand::random_range;
 
 use crate::modules::environment::Actions;
@@ -126,4 +128,8 @@ impl QTable {
         self.epsilon = (self.epsilon * self.eps_decay).max(self.min_epsilon);
         self.eps_str = format!("{}", self.epsilon);
     }
+
+    //pub fn save(&self, path: &str) -> Result<(), String> {
+    //    std::fs::create_dir_all(path);
+    //}
 }

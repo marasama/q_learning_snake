@@ -1,4 +1,5 @@
 use macroquad::prelude::*;
+use q_learning_snake::config::*;
 use q_learning_snake::modules::agent::QTable;
 use q_learning_snake::modules::environment::*;
 use q_learning_snake::modules::interpreter::*;
@@ -12,38 +13,18 @@ fn window_conf() -> Conf {
     }
 }
 
-#[macroquad::main(window_conf)]
-async fn main() {
-    let height = 10;
-    let width = 10;
-
-    let is_user_active = true;
-
-    let bot = QTable::new(
-        0.1,
-        1.0,
-        0.01,
-        0.995,
-        0.9,
-        2401,
-        4,
-        (15.0, -10.0, -100.0, -0.1),
-    );
-    let mut map = Simulation::new(width, height, bot.clone());
-    while map.session_count < 10_000 {
-        bot_step(&mut map, true);
-    }
-    //map.record = 0;
+async fn run_visual(cfg: Config, bot: QTable) {
+    let mut map = Simulation::new(cfg.width, cfg.height, bot.clone());
     print_vision(&map);
     loop {
         if is_key_pressed(KeyCode::R) {
-            map = Simulation::new(width, height, bot.clone());
+            map = Simulation::new(cfg.width, cfg.height, bot.clone());
         }
         if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
             break;
         }
 
-        if is_user_active {
+        if cfg.playable {
             if is_key_pressed(KeyCode::W) {
                 map.move_snake(Actions::Up);
             }
@@ -56,11 +37,56 @@ async fn main() {
             if is_key_pressed(KeyCode::A) {
                 map.move_snake(Actions::Left);
             }
+        } else {
+            bot_step(&mut map, cfg.learn);
         }
-        bot_step(&mut map, false);
         clear_background(BLACK);
         map.draw_map(0.33);
         map.draw_left_panel(0.33);
         next_frame().await;
+    }
+}
+
+fn run_headless(cfg: Config, bot: QTable) {
+    let mut map = Simulation::new(cfg.width, cfg.height, bot.clone());
+    loop {
+        if map.session_count.is_multiple_of(100) {
+            println!("Session {} / {}", map.session_count, cfg.sessions)
+        }
+
+        if map.session_count >= cfg.sessions {
+            break;
+        }
+        bot_step(&mut map, cfg.learn);
+        map.session_count += 1;
+    }
+
+    println!("Game over, max length: {}", map.record);
+}
+
+fn main() {
+    let cfg = match Config::from_args() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+    };
+
+    let bot = QTable::new(
+        0.1,   // Learning Rate
+        1.0,   // Epsilon
+        0.01,  // Minimum Epsilon
+        0.995, // Epsilon Decay
+        0.9,   // Gamma
+        2401,  // States
+        4,     // Actions
+        (15.0, -10.0, -100.0, -0.1), // Rewards ()
+               // G_APP, R_APP, DEATH, STEP
+    );
+    if cfg.visual {
+        macroquad::Window::from_config(window_conf(), run_visual(cfg, bot));
+    } else {
+        run_headless(cfg, bot);
     }
 }
