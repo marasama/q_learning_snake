@@ -1,9 +1,15 @@
 use crate::modules::environment::*;
 
-pub fn bot_step(map: &mut Simulation, learn: bool) -> bool {
+pub fn bot_step(map: &mut Simulation, learn: bool, verbose: bool) -> bool {
     let dirs = get_visions_dir(map);
     let state = encode_dirs(dirs);
     let act = map.bot.choose_action(state, learn);
+
+    if verbose {
+        print_vision(map);
+        println!("{:?}\n", act);
+    }
+
     let result = map.move_snake(act);
 
     let (reward, done) = match result {

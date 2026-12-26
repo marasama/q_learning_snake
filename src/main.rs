@@ -6,7 +6,7 @@ use q_learning_snake::modules::interpreter::*;
 
 fn window_conf() -> Conf {
     Conf {
-        window_title: "Snake game".to_owned(),
+        window_title: "Q-Learning Snake".to_owned(),
         window_width: 800,
         window_height: 600,
         ..Default::default()
@@ -22,17 +22,15 @@ async fn run_visual(cfg: Config, bot: QTable) {
         eprintln!("{e}");
         std::process::exit(1);
     }
+    let mut step_delay: f32 = 0.15;
+    let mut timer: f32 = 0.0;
     loop {
-        if map.session_count.is_multiple_of(1000) {
-            println!("Session {} / {}", map.session_count, cfg.sessions)
-        }
-
         if map.session_count >= cfg.sessions {
             break;
         }
 
         if is_key_pressed(KeyCode::R) {
-            map = Simulation::new(cfg.width, cfg.height, bot.clone());
+            map.reset_map();
         }
         if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
             break;
@@ -53,8 +51,28 @@ async fn run_visual(cfg: Config, bot: QTable) {
             if matches!(res, Some(StepResult::Death)) {
                 map.reset_map();
             }
+        } else if cfg.step_by_step {
+            if is_key_pressed(KeyCode::Space) {
+                let done = bot_step(&mut map, cfg.learn, true);
+                if done && map.session_count.is_multiple_of(100) {
+                    println!("Session {} / {}", map.session_count, cfg.sessions)
+                }
+            }
         } else {
-            bot_step(&mut map, cfg.learn);
+            if is_key_pressed(KeyCode::Up) {
+                step_delay = (step_delay * 0.7).max(0.1);
+            }
+            if is_key_pressed(KeyCode::Down) {
+                step_delay = (step_delay * 1.4).min(2.0);
+            }
+            timer += get_frame_time();
+            if timer >= step_delay {
+                timer = 0.0;
+                let done = bot_step(&mut map, cfg.learn, true);
+                if done && map.session_count.is_multiple_of(100) {
+                    println!("Session {} / {}", map.session_count, cfg.sessions)
+                }
+            }
         }
         clear_background(BLACK);
         map.draw_map(0.33);
@@ -67,6 +85,11 @@ async fn run_visual(cfg: Config, bot: QTable) {
         eprintln!("{e}");
         std::process::exit(1);
     }
+
+    println!(
+        "Game over, max length: {} - max duration: {}",
+        map.record, map.max_duration
+    );
 }
 
 fn run_headless(cfg: Config, bot: QTable) {
@@ -78,14 +101,13 @@ fn run_headless(cfg: Config, bot: QTable) {
         std::process::exit(1);
     }
     loop {
-        if map.session_count.is_multiple_of(1000) {
-            println!("Session {} / {}", map.session_count, cfg.sessions)
-        }
-
         if map.session_count >= cfg.sessions {
             break;
         }
-        bot_step(&mut map, cfg.learn);
+        let done = bot_step(&mut map, cfg.learn, false);
+        if done && map.session_count.is_multiple_of(1000) {
+            println!("Session {} / {}", map.session_count, cfg.sessions)
+        }
     }
 
     if let Some(save) = cfg.save_path
@@ -95,7 +117,10 @@ fn run_headless(cfg: Config, bot: QTable) {
         std::process::exit(1);
     }
 
-    println!("Game over, max length: {}", map.record);
+    println!(
+        "Game over, max length: {} - max duration: {}",
+        map.record, map.max_duration
+    );
 }
 
 fn main() {

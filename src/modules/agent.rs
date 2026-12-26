@@ -1,6 +1,6 @@
 use core::f32;
 
-use std::{fs::*, path::Path};
+use std::path::Path;
 
 use rand::random_range;
 
@@ -160,7 +160,7 @@ impl QTable {
     pub fn load(&mut self, path: &str) -> Result<(), String> {
         let bytes = std::fs::read(path).map_err(|e| format!("Couldn't read from file {e}!"))?;
         if bytes.len() < 24 || &bytes[0..4] != SIGNATURE {
-            return Err("Invalid or broken model file {path}!".into());
+            return Err(format!("Invalid or broken model file {path}!"));
         }
 
         let states = u64::from_le_bytes(bytes[4..12].try_into().unwrap()) as usize;

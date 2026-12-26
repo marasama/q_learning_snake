@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 
 use rand::random_range;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Actions {
     Up = 0,
     Right = 1,
@@ -32,6 +32,7 @@ pub enum MapElements {
     Empty,
 }
 
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum StepResult {
     RedApple,
     GreenApple,
@@ -49,6 +50,8 @@ pub struct Simulation {
     pub ns_str: String,
     pub bot: QTable,
     pub session_count: usize,
+    pub current_duration: usize,
+    pub max_duration: usize,
     pub last_app_step: usize,
 }
 
@@ -78,6 +81,7 @@ impl Simulation {
         );
 
         self.last_app_step = 0;
+        self.current_duration = 0;
         self.snake = Self::place_snake(&mut self.blocks, self.row_size, self.col_size);
     }
     pub fn move_snake(&mut self, action: Actions) -> StepResult {
@@ -92,6 +96,8 @@ impl Simulation {
         };
 
         self.last_app_step += 1;
+        self.current_duration += 1;
+
         let target = self.blocks[new_head];
 
         if target == MapElements::Wall || target == MapElements::Tail {
@@ -135,6 +141,10 @@ impl Simulation {
         }
         if self.snake.len() > self.record {
             self.record = self.snake.len();
+        }
+
+        if self.current_duration > self.max_duration {
+            self.max_duration = self.current_duration;
         }
         res
     }
@@ -240,6 +250,8 @@ impl Simulation {
             col_size,
             bot,
             session_count: 0,
+            current_duration: 0,
+            max_duration: 0,
         }
     }
 }
