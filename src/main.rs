@@ -39,17 +39,19 @@ async fn run_visual(cfg: Config, bot: QTable) {
         }
 
         if cfg.playable {
-            if is_key_pressed(KeyCode::W) {
-                map.move_snake(Actions::Up);
-            }
-            if is_key_pressed(KeyCode::D) {
-                map.move_snake(Actions::Right);
-            }
-            if is_key_pressed(KeyCode::S) {
-                map.move_snake(Actions::Down);
-            }
-            if is_key_pressed(KeyCode::A) {
-                map.move_snake(Actions::Left);
+            let res = if is_key_pressed(KeyCode::W) {
+                Some(map.move_snake(Actions::Up))
+            } else if is_key_pressed(KeyCode::D) {
+                Some(map.move_snake(Actions::Right))
+            } else if is_key_pressed(KeyCode::S) {
+                Some(map.move_snake(Actions::Down))
+            } else if is_key_pressed(KeyCode::A) {
+                Some(map.move_snake(Actions::Left))
+            } else {
+                None
+            };
+            if matches!(res, Some(StepResult::Death)) {
+                map.reset_map();
             }
         } else {
             bot_step(&mut map, cfg.learn);
@@ -76,7 +78,7 @@ fn run_headless(cfg: Config, bot: QTable) {
         std::process::exit(1);
     }
     loop {
-        if map.session_count.is_multiple_of(100) {
+        if map.session_count.is_multiple_of(1000) {
             println!("Session {} / {}", map.session_count, cfg.sessions)
         }
 

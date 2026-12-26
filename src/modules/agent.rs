@@ -91,13 +91,15 @@ impl QTable {
         let row: &[f32] = &self.table[first..first + 4];
         let max_q = row.iter().fold(f32::NEG_INFINITY, |acc, x| acc.max(*x));
 
-        let mut bests = Vec::new();
+        let mut bests = [0usize; 4];
+        let mut count = 0;
         for a in 0..self.actions {
             if (self.get_q(state, a) - max_q).abs() < 1e-6 {
-                bests.push(a);
+                bests[count] = a;
+                count += 1;
             }
         }
-        Actions::from_index(bests[random_range(0..bests.len())])
+        Actions::from_index(bests[random_range(0..count)])
     }
 
     pub fn update(

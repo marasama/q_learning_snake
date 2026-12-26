@@ -94,7 +94,13 @@ impl Simulation {
         self.last_app_step += 1;
         let target = self.blocks[new_head];
 
-        if target == MapElements::Wall {
+        if target == MapElements::Wall || target == MapElements::Tail {
+            return StepResult::Death;
+        }
+        if target == MapElements::RedApple && self.snake.len() <= 1 {
+            return StepResult::Death;
+        }
+        if self.last_app_step >= (self.col_size * self.row_size) * 2 {
             return StepResult::Death;
         }
 
@@ -105,21 +111,11 @@ impl Simulation {
             let tail = self.snake.pop_back().unwrap();
             self.blocks[tail] = MapElements::Empty;
         }
-        if self.last_app_step >= (self.col_size * self.row_size) * 2 {
-            return StepResult::Death;
-        }
 
         if target == MapElements::RedApple {
-            if let Some(tail) = self.snake.pop_back() {
-                res = StepResult::RedApple;
-                self.blocks[tail] = MapElements::Empty;
-            } else {
-                return StepResult::Death;
-            }
-        }
-
-        if self.blocks[new_head] == MapElements::Tail {
-            return StepResult::Death;
+            let tail = self.snake.pop_back().unwrap();
+            res = StepResult::RedApple;
+            self.blocks[tail] = MapElements::Empty;
         }
 
         if self.snake.front() == Some(&head) {
@@ -165,8 +161,8 @@ impl Simulation {
         elem: MapElements,
     ) -> usize {
         loop {
-            let row = random_range(0..col_size - 1);
-            let col = random_range(0..row_size - 1);
+            let row = random_range(1..col_size - 1);
+            let col = random_range(1..row_size - 1);
 
             let pos = row * row_size + col;
             if map[pos] == MapElements::Empty {
