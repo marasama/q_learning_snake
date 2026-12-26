@@ -15,7 +15,6 @@ fn window_conf() -> Conf {
 
 async fn run_visual(cfg: Config, bot: QTable) {
     let mut map = Simulation::new(cfg.width, cfg.height, bot.clone());
-    print_vision(&map);
     if let Some(load) = cfg.load_path
         && let Err(e) = map.bot.load(&load)
     {

@@ -420,6 +420,29 @@ impl Simulation {
         let fs = Self::fit_font_size(&text, l.inner_w() / 1.5, l.unit * 0.5);
         Self::draw_text_centered(&text, l.panel_w / 2.0, l.unit * 10.0, fs, DARKPURPLE);
 
+        draw_line(
+            l.margin,
+            l.unit * 10.25,
+            l.panel_w - l.margin,
+            l.unit * 10.25,
+            thickness / 2.,
+            WHITE,
+        );
+
+        let score = format!("Duration: {}", self.current_duration);
+        let record = format!("Max Duration: {}", self.max_duration);
+        let both = format!("{}   {}", score, record);
+        let fs = Self::fit_font_size(&both, l.inner_w(), l.unit * 0.7);
+        let rec_w = measure_text(&record, None, fs as u16, 1.0).width;
+        draw_text(&score, l.margin, l.unit * 10.75, fs, WHITE);
+        draw_text(
+            &record,
+            l.panel_w - l.margin - rec_w,
+            l.unit * 10.75,
+            fs,
+            WHITE,
+        );
+
         root_ui().pop_skin();
     }
 
